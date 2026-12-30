@@ -1,21 +1,21 @@
 # Architecture
 
-## API KT modules (milestone 2)
+## KT modules (milestone 2)
 
-KT modules document real APIs without putting proprietary source in git.
+KT modules document real APIs and projects without putting proprietary source in git.
 
 ```text
-Salesforce org --(sf data query, metadata only)--> tools/extract-kt.mjs --> <module>.extract.json
+Salesforce org (metadata) or project folder -----> tools/extract-kt.mjs --> <module>.extract.json
                                                           |                        |
                           <module>.content.json ----------+--> evidence check      |
                                     |                                              |
                                     +------------------> src/kt.js (browser) <-----+
 ```
 
-- **Extractor** (`tools/extract-kt.mjs`): reads only what the module lists: Apex source, stored coverage, dependencies, Apex class access, field definitions, and picklist checks. Authentication stays in the Salesforce CLI, so no credentials reach the app.
-- **Evidence** (`src/kt-evidence.js`): each reference names a class, line range, and text expected there, or a metadata result. Both the extractor and the browser run the same check, so drift is reported instead of hidden.
+- **Extractor** (`tools/extract-kt.mjs`): reads only what the module lists: Apex source, stored coverage, dependencies, Apex class access, field definitions, and picklist checks. Authentication stays in the Salesforce CLI, so no credentials reach the app. For a project folder, it copies the listed text files and images, stays inside that folder, and refuses CSV files long enough to hold records. Those can only be summarized as row counts by category.
+- **Evidence** (`src/kt-evidence.js`): each reference names a class or file, line range, and text expected there, or a metadata result or row count. A statement confirmed by a person is allowed, but is labeled as unchecked. Both the extractor and the browser run the same check, so drift is reported instead of hidden.
 - **Diagrams** (`src/kt-diagrams.js`): one renderer for flowcharts, class diagrams, and data models, and one for sequence diagrams. Both output SVG with no third-party library.
-- **Viewer** (`src/kt.js`): renders the tabs, evidence dialog, quiz, and presentation slides.
+- **Viewer** (`src/kt.js`): renders the tabs, evidence dialog, quiz, and presentation slides. Modules can use the standard API tabs or define their own pages from reusable blocks.
 
 The check proves that cited text exists where stated. It does not prove that the explanation is right, so a person who knows the API should review each module. The Salesforce dependency list also excludes callers outside the org.
 

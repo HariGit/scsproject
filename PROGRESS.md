@@ -1,18 +1,20 @@
 # Progress
 
-## Milestone 2 — API KT modules
+## Milestone 2 — KT modules
 
-**Status: viewer and first module complete; two modules remaining**
+**Status: viewer, one API module, and one data migration module complete; two API modules remaining**
 
 - Added a KT viewer with flow, UML sequence, UML class, and data model diagrams
 - Added read-only metadata extraction and an evidence check that detects code changes
 - Added a per-module quiz and presentation
-- Built the first of three modules from real org metadata. Module content stays in `local-data/` and is not committed
+- Built the first of three API modules from real org metadata
+- Added support for modules built from project files, and built a data migration module with it
+- Module content stays in `local-data/` and is not committed
 
 ### Next
 
-1. Review the first module with someone who knows the API, and add business context from the wiki
-2. Build the second module, then confirm which endpoint the third should cover
+1. Review both modules with someone who knows the work, and add the missing business context and final production numbers
+2. Build the second API module, then confirm which endpoint the third should cover
 3. Choose a private, approved repository for sharing module content
 
 ## Milestone 1 — Interactive sample knowledge hub

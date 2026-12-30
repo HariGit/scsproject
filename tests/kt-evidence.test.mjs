@@ -15,6 +15,22 @@ test("accepts citations that match code and org metadata", () => {
   assert.deepEqual(resolveRef(module({ good }), extract, "good").lines, [{ number: 2, text: "    Integer limitValue = 5;" }]);
 });
 
+test("accepts project files, row counts, and statements that say who confirmed them", () => {
+  const folder = {
+    files: { script: { path: "tools/load.py", body: "first\nupsert(rows)" } },
+    counts: { matched: { path: "log.csv", column: "key", values: { Name: 3 } } }
+  };
+  const refs = {
+    file: { label: "Load", file: "script", lines: [2, 2], expect: "upsert(rows)" },
+    count: { label: "Matches", count: "matched", expect: "\"Name\":3" },
+    said: { label: "Go-live", statement: "Completed", by: "Owner", date: "2026-01-01" }
+  };
+  assert.deepEqual(verifyModule(module(refs, { facts: [{ cite: ["file", "count", "said"] }] }), folder), []);
+  assert.equal(resolveRef(module(refs), folder, "file").source, "tools/load.py");
+  const anonymous = module({ said: { label: "Go-live", statement: "Completed" } });
+  assert.match(verifyModule(anonymous, folder)[0], /who confirmed it/);
+});
+
 test("reports a citation when the source code has changed", () => {
   const changed = { classes: { Sample: { body: "public class Sample {\n    Integer limitValue = 9;\n}" } } };
   assert.match(verifyModule(module({ good }), changed)[0], /no longer matches/);

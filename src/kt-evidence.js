@@ -1,6 +1,6 @@
 const squash = (text) => text.replace(/\s+/g, " ").trim();
 
-/** Resolves a citation to the code lines or org metadata that support it. */
+/** Resolves a citation to the source lines, metadata, row counts, or personal confirmation behind it. */
 export function resolveRef(content, extract, key) {
   const ref = content.refs[key];
   if (!ref) return { key, error: `Unknown reference "${key}"` };
@@ -11,16 +11,29 @@ export function resolveRef(content, extract, key) {
     return { key, ref, kind: "org", label: ref.label, data };
   }
 
-  const source = extract.classes[ref.class];
-  if (!source) return { key, ref, error: `Class ${ref.class} was not extracted` };
+  if (ref.count) {
+    const data = extract.counts?.[ref.count];
+    if (data === undefined) return { key, ref, error: `No row counts for "${ref.count}"` };
+    return { key, ref, kind: "count", label: ref.label, data };
+  }
+
+  if (ref.statement) {
+    if (!ref.by || !ref.date) return { key, ref, error: `Statement "${key}" must say who confirmed it and when` };
+    return { key, ref, kind: "statement", label: ref.label };
+  }
+
+  const name = ref.file ?? ref.class;
+  const source = ref.file ? extract.files?.[ref.file] : extract.classes?.[ref.class];
+  if (!source) return { key, ref, error: `${name} was not extracted` };
   const [start, end] = ref.lines;
   const all = source.body.split(/\r?\n/);
-  if (start < 1 || end < start || end > all.length) return { key, ref, error: `${ref.class} has no lines ${start}-${end}` };
+  if (start < 1 || end < start || end > all.length) return { key, ref, error: `${name} has no lines ${start}-${end}` };
   return {
     key,
     ref,
     kind: "code",
     label: ref.label,
+    source: source.path ?? name,
     lines: all.slice(start - 1, end).map((text, index) => ({ number: start + index, text }))
   };
 }
@@ -48,6 +61,7 @@ export function verifyModule(content, extract) {
       problems.push(resolved.error);
       continue;
     }
+    if (resolved.kind === "statement") continue;
     if (!ref.expect) {
       problems.push(`Reference "${key}" has no expected text`);
       continue;

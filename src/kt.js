@@ -28,6 +28,34 @@ const code = (value) => `<code>${escapeHtml(value)}</code>`;
 
 const diagramFrame = (diagram, svg) => `<div class="kt-diagram-head"><h2>${escapeHtml(diagram.title)}</h2><p>${escapeHtml(diagram.intro)}</p></div><div class="kt-diagram">${svg}</div>`;
 
+// Escapes text, then turns `backticks` into code.
+const inline = (text) => escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+const section = (block, body) => `<section class="kt-section">${block.title ? `<h2>${escapeHtml(block.title)}</h2>` : ""}${block.intro ? `<p>${inline(block.intro)}</p>` : ""}${body}</section>`;
+
+const findingItems = (items) => `<ul class="kt-findings">${items.map((item) => `<li class="${escapeHtml(item.status.toLowerCase())}"><span class="kt-status">${escapeHtml(item.status)}</span><div><strong>${escapeHtml(item.title)}</strong><p>${inline(item.text)}</p>${cites(item.cite)}</div></li>`).join("")}</ul>`;
+
+// Building blocks for modules that define their own pages.
+const blocks = {
+  facts: (block) => section(block, `<dl class="kt-facts">${block.items.map((fact) => `<div><dt>${escapeHtml(fact.label)}</dt><dd>${inline(fact.value)}${cites(fact.cite)}</dd></div>`).join("")}</dl>`),
+  table: (block) => section(block, table([...block.headings.map(escapeHtml), "Evidence"], block.rows.map((row) => [...row.cells.map(inline), cites(row.cite)]))),
+  list: (block) => section(block, `<ul class="kt-rules">${block.items.map((item) => `<li><strong>${escapeHtml(item.title)}</strong><p>${inline(item.text)}</p>${cites(item.cite)}</li>`).join("")}</ul>`),
+  findings: (block) => section(block, findingItems(block.items)),
+  questions: (block) => `<section class="kt-section kt-questions"><h2>${escapeHtml(block.title)}</h2><ul>${block.items.map((item) => `<li>${inline(item)}</li>`).join("")}</ul></section>`,
+  diagram: (block, id) => `<div class="kt-block">${diagramFrame(block, renderBoxDiagram(block, id))}</div>`,
+  sequence: (block, id) => `<div class="kt-block">${diagramFrame(block, renderSequence(block, id))}</div>`,
+  image: (block) => {
+    const source = escapeHtml(`${DATA}/${current.content.id}/${block.file}`);
+    return section(block, `<a class="kt-image" href="${source}" target="_blank" rel="noopener noreferrer"><img src="${source}" alt="${escapeHtml(block.alt)}" loading="lazy"><span>Open full size</span></a>`);
+  },
+  quiz: () => views.quiz()
+};
+
+const renderBlocks = (items, prefix) => items.map((block, index) => blocks[block.type](block, `${prefix}-${index}`)).join("");
+const pageOf = (id) => current.content.pages.find((page) => page.id === id);
+const tabs = () => current.content.pages?.map((page) => [page.id, page.label]) ?? TABS;
+const tabBody = (id) => (current.content.pages ? renderBlocks(pageOf(id).blocks, id) : views[id]());
+
 const views = {
   facts: () => `<dl class="kt-facts">${current.content.facts.map((fact) => `<div><dt>${escapeHtml(fact.label)}</dt><dd>${fact.code ? code(fact.value) : escapeHtml(fact.value)}${cites(fact.cite)}</dd></div>`).join("")}</dl>`,
 
@@ -51,7 +79,7 @@ const views = {
       <section class="kt-section"><h2>Errors</h2>${table(["Status", "Code", "When it happens", "Body", "Evidence"], contract.errors.map((error) => [`<strong>${escapeHtml(error.status)}</strong>`, code(error.code), escapeHtml(error.when), code(error.body), cites(error.cite)]))}</section>`;
   },
 
-  findingList: () => `<ul class="kt-findings">${current.content.findings.map((finding) => `<li class="${finding.status.toLowerCase()}"><span class="kt-status">${escapeHtml(finding.status)}</span><div><strong>${escapeHtml(finding.title)}</strong><p>${escapeHtml(finding.text)}</p>${cites(finding.cite)}</div></li>`).join("")}</ul>`,
+  findingList: () => findingItems(current.content.findings),
 
   findings: () => `<section class="kt-section"><h2>How it behaves</h2><ul class="kt-rules">${current.content.rules.map((rule) => `<li><strong>${escapeHtml(rule.title)}</strong><p>${escapeHtml(rule.text)}</p>${cites(rule.cite)}</li>`).join("")}</ul></section>
     <section class="kt-section"><h2>What to watch for</h2><p><strong>Confirmed</strong> means the code or org shows it. <strong>Possible</strong> means it depends on data volumes or platform limits and has not been tested.</p>${views.findingList()}</section>`,
@@ -88,18 +116,32 @@ function orgTable(key, data) {
   return table(["Class", "Result"], Object.entries(data).map(([name, result]) => [code(name), escapeHtml(result)]));
 }
 
-function showEvidence(keys) {
+function evidenceItem(key) {
   const { content, extract } = current;
+  const evidence = resolveRef(content, extract, key);
+  if (evidence.error) return `<p class="kt-error">${escapeHtml(evidence.error)}</p>`;
+  const heading = `<h3>${escapeHtml(evidence.label)}</h3>`;
+  if (evidence.kind === "org") return `${heading}<p>Metadata from ${escapeHtml(extract.org)}</p>${orgTable(evidence.ref.org, evidence.data)}`;
+  if (evidence.kind === "count") return `${heading}<p>Row counts from ${code(evidence.data.path)}. No records were copied.</p>${table([escapeHtml(evidence.data.column), "Rows"], Object.entries(evidence.data.values).map(([value, rows]) => [escapeHtml(value), rows.toLocaleString()]))}`;
+  if (evidence.kind === "statement") return `${heading}<blockquote class="kt-statement">${escapeHtml(evidence.ref.statement)}</blockquote><p>Confirmed by ${escapeHtml(evidence.ref.by)} on ${escapeHtml(evidence.ref.date)}. This was not checked against a source file.</p>`;
+  const [start, end] = evidence.ref.lines;
+  return `${heading}<p>${code(evidence.source)} ${start === end ? `line ${start}` : `lines ${start} to ${end}`}</p><pre class="kt-code">${evidence.lines.map((line) => `<span><i>${line.number}</i>${escapeHtml(line.text) || " "}</span>`).join("")}</pre>`;
+}
+
+function verificationNote() {
+  const { content, extract } = current;
+  const all = Object.values(content.refs);
+  const statements = all.filter((ref) => ref.statement).length;
+  const day = new Date(extract.extractedAt).toLocaleDateString();
+  return `✓ ${all.length - statements} evidence references match the files read from ${escapeHtml(extract.source ?? extract.org)} on ${escapeHtml(day)}.${statements ? ` ${statements} more ${statements === 1 ? "is" : "are"} confirmed by a person, not a file.` : ""} Select any diagram box or evidence label to see the source.`;
+}
+
+function showEvidence(keys) {
+  const { extract } = current;
   const extracted = new Date(extract.extractedAt).toLocaleString();
-  const items = keys.map((key) => {
-    const evidence = resolveRef(content, extract, key);
-    if (evidence.error) return `<section><p class="kt-error">${escapeHtml(evidence.error)}</p></section>`;
-    if (evidence.kind === "org") return `<section><h3>${escapeHtml(evidence.label)}</h3><p>Metadata from ${escapeHtml(extract.org)}</p>${orgTable(evidence.ref.org, evidence.data)}</section>`;
-    const { class: name, lines: [start, end] } = evidence.ref;
-    return `<section><h3>${escapeHtml(evidence.label)}</h3><p>${code(name)} ${start === end ? `line ${start}` : `lines ${start} to ${end}`}</p><pre class="kt-code">${evidence.lines.map((line) => `<span><i>${line.number}</i>${escapeHtml(line.text) || " "}</span>`).join("")}</pre></section>`;
-  }).join("");
+  const items = keys.map((key) => `<section>${evidenceItem(key)}</section>`).join("");
   const dialog = document.querySelector("#kt-evidence");
-  dialog.querySelector(".kt-dialog-body").innerHTML = `${items}<p class="kt-dialog-foot">Read from ${escapeHtml(extract.org)} on ${escapeHtml(extracted)}. The org may have changed since.</p>`;
+  dialog.querySelector(".kt-dialog-body").innerHTML = `${items}<p class="kt-dialog-foot">Read from ${escapeHtml(extract.source ?? extract.org)} on ${escapeHtml(extracted)}. The source may have changed since.</p>`;
   if (!dialog.open) dialog.showModal();
   dialog.querySelector(".kt-dialog-body").scrollTop = 0;
 }
@@ -140,22 +182,27 @@ function selectTab(tab, focus = false) {
     if (selected && focus) button.focus();
     if (selected) root.querySelector("#kt-panel").setAttribute("aria-labelledby", button.id);
   });
-  root.querySelector("#kt-panel").innerHTML = views[tab]();
+  root.querySelector("#kt-panel").innerHTML = tabBody(tab);
 }
 
 function renderModule() {
-  const { content, extract, problems } = current;
+  const { content, problems } = current;
   root.innerHTML = `
-    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span>${escapeHtml(catalog.title.toUpperCase())}</div><h1>${escapeHtml(content.title)}</h1><p class="kt-lead">${escapeHtml(content.summary)}</p></div><button class="button button-primary" type="button" id="kt-present"><span>▷</span> Present this module</button></div>
+    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span>${escapeHtml((content.group ?? catalog.title).toUpperCase())}</div><h1>${escapeHtml(content.title)}</h1><p class="kt-lead">${escapeHtml(content.summary)}</p></div><button class="button button-primary" type="button" id="kt-present"><span>▷</span> Present this module</button></div>
     <div class="kt-modules">${catalog.modules.map((module) => `<button type="button" class="kt-module" data-kt-module="${escapeHtml(module.id)}"${module.ready ? "" : " disabled"}${module.id === content.id ? ' aria-current="true"' : ""}><strong>${escapeHtml(module.title)}</strong><small>${escapeHtml(module.endpoint)}</small><span>${module.ready ? "Ready" : "Not built yet"}</span></button>`).join("")}</div>
-    ${problems.length ? `<div class="kt-warning" role="alert"><strong>Some evidence no longer matches the code.</strong><ul>${problems.map((problem) => `<li>${escapeHtml(problem)}</li>`).join("")}</ul></div>` : `<p class="kt-verified">✓ All ${Object.keys(content.refs).length} evidence references match the code read from ${escapeHtml(extract.org)} on ${escapeHtml(new Date(extract.extractedAt).toLocaleDateString())}. Select any diagram box or evidence label to see the source.</p>`}
-    <div class="kt-tabs" role="tablist" aria-label="Module sections">${TABS.map(([id, label]) => `<button type="button" role="tab" id="kt-tab-${id}" data-kt-tab="${id}" aria-controls="kt-panel">${label}</button>`).join("")}</div>
+    ${problems.length ? `<div class="kt-warning" role="alert"><strong>Some evidence no longer matches the code.</strong><ul>${problems.map((problem) => `<li>${escapeHtml(problem)}</li>`).join("")}</ul></div>` : `<p class="kt-verified">${verificationNote()}</p>`}
+    <div class="kt-tabs" role="tablist" aria-label="Module sections">${tabs().map(([id, label]) => `<button type="button" role="tab" id="kt-tab-${id}" data-kt-tab="${id}" aria-controls="kt-panel">${label}</button>`).join("")}</div>
     <div id="kt-panel" role="tabpanel" tabindex="0"></div>`;
   selectTab(activeTab);
 }
 
 function present() {
-  host.startPresentation(0, current.content.slides.map((slide) => ({ ...slide, render: slideViews[slide.view] })));
+  host.startPresentation(0, current.content.slides.map((slide, index) => ({
+    ...slide,
+    render: slide.page
+      ? () => renderBlocks(slide.blocks.map((position) => pageOf(slide.page).blocks[position]), `slide-${index}`)
+      : slideViews[slide.view]
+  })));
 }
 
 async function readJson(name) {
@@ -167,8 +214,10 @@ async function readJson(name) {
 async function loadModule(id) {
   const [content, extract] = await Promise.all([readJson(`${id}.content`), readJson(`${id}.extract`)]);
   current = { content, extract, problems: verifyModule(content, extract) };
-  root.dataset.env = `REAL METADATA · ${extract.org.toUpperCase()}`;
+  activeTab = tabs()[0][0];
+  root.dataset.env = extract.org ? `REAL METADATA · ${extract.org.toUpperCase()}` : "REAL PROJECT FILES";
   renderModule();
+  host.refreshEnvironment();
 }
 
 export async function initKt(callbacks) {
@@ -197,16 +246,17 @@ export async function initKt(callbacks) {
   });
   root.addEventListener("keydown", (event) => {
     if (!event.target.dataset?.ktTab || !["ArrowRight", "ArrowLeft"].includes(event.key)) return;
-    const index = TABS.findIndex(([id]) => id === activeTab);
-    const next = (index + (event.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length;
-    selectTab(TABS[next][0], true);
+    const available = tabs();
+    const index = available.findIndex(([id]) => id === activeTab);
+    const next = (index + (event.key === "ArrowRight" ? 1 : -1) + available.length) % available.length;
+    selectTab(available[next][0], true);
   });
 
   try {
     catalog = await readJson("index");
     await loadModule(catalog.modules.find((module) => module.ready).id);
   } catch (error) {
-    root.innerHTML = `<div class="page-heading"><div><h1>API knowledge transfer</h1></div></div><div class="card kt-empty"><h2>No KT content on this computer</h2><p>Module content comes from a real Salesforce org, so it is kept out of git. See "API KT modules" in README.md to add or refresh it.</p><p><small>${escapeHtml(error.message)}</small></p></div>`;
+    root.innerHTML = `<div class="page-heading"><div><h1>Knowledge transfer</h1></div></div><div class="card kt-empty"><h2>No KT content on this computer</h2><p>Module content comes from real project sources, so it is kept out of git. See "KT modules" in README.md to add or refresh it.</p><p><small>${escapeHtml(error.message)}</small></p></div>`;
   }
   host.refreshEnvironment();
 }

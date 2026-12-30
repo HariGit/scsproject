@@ -5,7 +5,7 @@
 .kt-lead { max-width: 720px; color: #565d70; font-size: 15px; }
 #view-kt .button { font-size: 13px; height: 38px; }
 
-.kt-modules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.kt-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px; }
 .kt-module { display: grid; gap: 3px; text-align: left; padding: 12px 14px; border: 1px solid #dfe2ea; border-radius: 8px; background: #fff; cursor: pointer; }
 .kt-module strong { font-size: 14px; }
 .kt-module small { font-size: 12px; color: #5f667a; overflow-wrap: anywhere; }
@@ -55,6 +55,12 @@
 .kt-findings p { margin: 2px 0 6px; }
 .kt-status { justify-self: start; align-self: start; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 5px; background: #fbe6e4; color: #97332e; }
 .kt-findings .possible .kt-status { background: #fdf0d4; color: #7a5410; }
+.kt-findings .lesson .kt-status { background: #ebe8ff; color: #4b3db3; }
+.kt-block { margin-bottom: 18px; }
+.kt-table code, .kt-rules code, .kt-findings code, .kt-section > p code { font: 12.5px Consolas, monospace; background: #f3f4f8; border-radius: 4px; padding: 1px 4px; overflow-wrap: anywhere; }
+.kt-image { display: block; color: #5141bd; font-size: 13px; }
+.kt-image img { display: block; width: 100%; border: 1px solid #e4e7ee; border-radius: 7px; margin-bottom: 6px; }
+.kt-statement { margin: 8px 0; padding: 10px 14px; border-left: 4px solid #6858d6; background: #f6f5ff; }
 
 .kt-quiz { counter-reset: question; gap: 20px; }
 .kt-quiz fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 7px; }
@@ -130,6 +136,8 @@
 .presentation.wide .kt-diagram { border: 0; padding: 0; }
 .presentation.wide .presentation-top, .presentation.wide .presentation-controls, .presentation.wide .eyebrow, .presentation.wide .button { font-size: 13px; }
 .presentation.wide .kt-table { font-size: 14px; }
+.presentation.wide .kt-section { border: 0; padding: 0; margin-bottom: 14px; }
+.presentation.wide .kt-section > h2, .presentation.wide .kt-diagram-head { display: none; }
 
 @media (max-width: 760px) {
   .kt-modules, .kt-facts, .kt-examples { grid-template-columns: 1fr; }

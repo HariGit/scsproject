@@ -1,13 +1,16 @@
 // Usage: node tools/extract-kt.mjs <module-id> [--verify-only]
 //
-// Reads local-data/kt/<module-id>.content.json, pulls the metadata it asks for, writes
-// <module-id>.extract.json, and checks every citation against the extracted source.
-// Read-only: the only Salesforce command used is `sf data query`, and only against
-// metadata objects. It never queries business records.
+// Reads local-data/kt/<module-id>.content.json, collects the sources it asks for, writes
+// <module-id>.extract.json, and checks every citation against them.
+//
+// A module can use a Salesforce org ("org") or a project folder ("folder").
+// - Org: read-only. Runs only `sf data query` against metadata, never business records.
+// - Folder: copies the text files and images listed. It refuses CSV files long enough to
+//   hold records; those can only be summarized as row counts.
 import { execSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, extname, join, relative, resolve } from "node:path";
 import { verifyModule } from "../src/kt-evidence.js";
 
 const [moduleId, flag] = process.argv.slice(2);
@@ -50,7 +53,7 @@ function createQuery(org) {
   return { query, close: () => rmSync(folder, { recursive: true, force: true }) };
 }
 
-function extract() {
+function extractOrg() {
   const { query, close } = createQuery(config.org);
   try {
     const classRows = query(`SELECT Id, Name, Body, ApiVersion, IsValid, LastModifiedDate FROM ApexClass WHERE NamespacePrefix = null AND Name IN (${quoted(config.classes)})`);
@@ -102,13 +105,74 @@ function extract() {
   }
 }
 
+const MAX_CSV_ROWS = 60;
+const MAX_COUNT_VALUES = 12;
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  for (let index = 0; index < text.length; index++) {
+    const character = text[index];
+    if (quoted) {
+      if (character !== '"') cell += character;
+      else if (text[index + 1] === '"') cell += text[++index];
+      else quoted = false;
+    } else if (character === '"') quoted = true;
+    else if (character === ",") { row.push(cell); cell = ""; }
+    else if (character === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if (character !== "\r") cell += character;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function extractFolder() {
+  const folder = resolve(config.folder);
+  const locate = (path) => {
+    const full = resolve(folder, path);
+    if (relative(folder, full).startsWith("..")) throw new Error(`Outside the project folder: ${path}`);
+    return full;
+  };
+  const readText = (path) => readFileSync(locate(path), "utf8").replace(/^\uFEFF/, "");
+
+  const files = Object.fromEntries(Object.entries(config.files).map(([name, path]) => {
+    const body = readText(path);
+    if (extname(path).toLowerCase() === ".csv" && parseCsv(body).length > MAX_CSV_ROWS) {
+      throw new Error(`${path} may contain records. Use "counts" instead of copying it.`);
+    }
+    return [name, { path, body }];
+  }));
+
+  const counts = Object.fromEntries((config.counts ?? []).map(({ name, file, column, before }) => {
+    const [header, ...rows] = parseCsv(readText(file));
+    const position = header.indexOf(column);
+    if (position < 0) throw new Error(`${file} has no column ${column}`);
+    const values = {};
+    for (const row of rows) {
+      const value = before ? row[position].split(before)[0] : row[position];
+      values[value] = (values[value] ?? 0) + 1;
+      if (Object.keys(values).length > MAX_COUNT_VALUES) throw new Error(`${file}: ${column} has too many different values to be a category`);
+    }
+    return [name, { path: file, column, values }];
+  }));
+
+  const imageFolder = join("local-data", "kt", moduleId);
+  if (config.images?.length) mkdirSync(imageFolder, { recursive: true });
+  for (const image of config.images ?? []) copyFileSync(locate(image), join(imageFolder, basename(image)));
+
+  return { source: config.sourceName, extractedAt: new Date().toISOString(), files, counts };
+}
+
 let extracted;
 if (flag === "--verify-only") {
   extracted = JSON.parse(readFileSync(extractPath, "utf8"));
 } else {
-  extracted = extract();
+  extracted = config.folder ? extractFolder() : extractOrg();
   writeFileSync(extractPath, JSON.stringify(extracted, null, 2));
-  console.log(`Extracted ${Object.keys(extracted.classes).length} classes from ${extracted.org}.`);
+  const sources = extracted.files ?? extracted.classes;
+  console.log(`Read ${Object.keys(sources).length} source files from ${extracted.source ?? extracted.org}.`);
 }
 
 const problems = verifyModule(content, extracted);
@@ -116,4 +180,5 @@ if (problems.length) {
   console.error(`Evidence check failed:\n- ${problems.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`Evidence check passed: ${Object.keys(content.refs).length} references match ${extracted.org}.`);
+const statements = Object.values(content.refs).filter((ref) => ref.statement).length;
+console.log(`Evidence check passed: ${Object.keys(content.refs).length - statements} references match ${extracted.source ?? extracted.org}${statements ? `, ${statements} confirmed by a person` : ""}.`);
