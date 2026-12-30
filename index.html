@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f6fa">
+    <meta name="description" content="An evidence-first architecture and knowledge transfer hub for Salesforce delivery teams.">
+    <title>Knowledge Hub | Atlas</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#overview" aria-label="Atlas Knowledge Hub home">
+          <span class="brand-mark">A</span>
+          <span class="brand-copy"><strong>atlas</strong><small>KNOWLEDGE HUB</small></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+        <button class="workspace-switcher" type="button">
+          <span class="workspace-icon">S</span>
+          <span><strong>Salesforce Platform</strong><small>Enterprise program</small></span>
+          <span class="chevron">⌄</span>
+        </button>
+
+        <div class="nav-label">DISCOVER</div>
+        <nav class="nav-list">
+          <a class="nav-link active" href="#overview" data-view="overview"><span class="nav-icon">◫</span>Overview</a>
+          <a class="nav-link" href="#flow" data-view="flow"><span class="nav-icon">⌘</span>System flow<span class="nav-count">8</span></a>
+          <a class="nav-link" href="#analyzers" data-view="analyzers"><span class="nav-icon">◈</span>Source analyzers</a>
+          <a class="nav-link" href="#integrations" data-view="integrations"><span class="nav-icon">⇄</span>APIs & integrations<span class="nav-count">3</span></a>
+          <a class="nav-link" href="#impact" data-view="impact"><span class="nav-icon">◎</span>Impact analysis</a>
+        </nav>
+
+        <div class="nav-label learn-label">SHARE KNOWLEDGE</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#transfer" data-view="transfer"><span class="nav-icon">▷</span>Transfer mode</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="connection-status"><span class="status-dot"></span><span><strong>Sample workspace</strong><small>Live connectors not configured</small></span></div>
+          <button class="profile-button" type="button" aria-label="User profile">
+            <span class="avatar">JD</span><span><strong>Jordan Davis</strong><small>Solution architect</small></span><span class="more">···</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Knowledge hub</span><span class="crumb-separator">/</span><strong id="breadcrumb-current">Overview</strong></div>
+          <div class="topbar-actions">
+            <div class="search-box"><button id="search-toggle" type="button" aria-label="Open search">⌕</button><input id="global-search" type="search" placeholder="Search components, APIs..." aria-label="Search components and APIs"><kbd>⌘ K</kbd></div>
+            <span class="env-pill"><span class="status-dot"></span>DEMO DATA</span>
+            <button class="icon-button" type="button" aria-label="Notifications">♧<span class="notification-dot"></span></button>
+            <button class="help-button" type="button" aria-label="Help">?</button>
+          </div>
+        </header>
+
+        <section class="view-panel active" id="view-overview" data-title="Overview">
+          <div class="page-heading">
+            <div><div class="eyebrow"><span class="eyebrow-dot"></span>ARCHITECTURE SNAPSHOT <span class="snapshot-date">· Updated just now</span></div><h1>Salesforce Commerce Platform</h1><p class="page-subtitle">A connected view of your systems, components, and the evidence behind them.</p></div>
+            <button class="button button-primary" type="button" data-start-presentation><span>▷</span> Present knowledge</button>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span>Sample components</span><span class="stat-icon purple">◈</span></div><div class="stat-value"><span id="stat-components">8</span> <span class="stat-change">illustrative</span></div><div class="stat-foot"><span class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Across 3 sample sources</span></div></article>
+            <article class="stat-card"><div class="stat-top"><span>Evidence-backed links</span><span class="stat-icon blue">⌘</span></div><div class="stat-value"><span id="stat-dependencies">8</span> <span class="stat-change">100% evidence-linked</span></div><div class="stat-foot"><span class="tiny-check">✓</span><span>Every sample relationship cites sources</span></div></article>
+            <article class="stat-card"><div class="stat-top"><span>Sample integrations</span><span class="stat-icon orange">⇄</span></div><div class="stat-value"><span id="stat-integrations">3</span> <span class="stat-change neutral">illustrative contracts</span></div><div class="stat-foot"><span class="integration-avatars"><i>S</i><i>A</i><i>P</i></span><span>Salesforce · Azure · Portal</span></div></article>
+            <article class="stat-card"><div class="stat-top"><span>Mean sample confidence</span><span class="stat-icon green">◉</span></div><div class="stat-value"><span id="stat-confidence">87</span><span class="percent">%</span> <span class="confidence-tag">Illustrative</span></div><div class="confidence-track"><i id="confidence-track"></i></div><div class="stat-foot"><span>Average of sample component scores</span></div></article>
+          </div>
+
+          <div class="content-grid overview-grid">
+            <section class="card architecture-card">
+              <div class="card-heading"><div><div class="section-kicker">SYSTEM MAP</div><h2>How the platform fits together</h2></div><button class="text-button" data-navigate="flow">Explore full map <span>→</span></button></div>
+              <div class="map-legend"><span><i class="legend-dot salesforce"></i>Salesforce</span><span><i class="legend-dot portal"></i>Portal</span><span><i class="legend-dot external"></i>External service</span><span><i class="legend-line"></i>Verified dependency</span></div>
+              <div class="diagram-wrap"><svg id="overview-diagram" class="architecture-diagram" role="img" aria-label="Interactive Salesforce system flow diagram"></svg></div>
+              <div class="map-foot"><span><span class="tiny-check">✓</span>All displayed connections are supported by source evidence</span><button class="icon-link" type="button" data-navigate="flow">Open interactive map <span>↗</span></button></div>
+            </section>
+            <section class="card activity-card">
+              <div class="card-heading"><div><div class="section-kicker">RECENT KNOWLEDGE</div><h2>Recently explored</h2></div><button class="icon-button small" aria-label="More activity">···</button></div>
+              <div id="recent-list" class="recent-list"></div>
+              <div class="activity-footer"><span class="avatar-stack"><i>JD</i><i>ML</i><i>AK</i></span><span>Shared by your team</span><button class="text-button" data-navigate="analyzers">View all <span>→</span></button></div>
+            </section>
+          </div>
+          <section class="card source-summary">
+            <div class="card-heading"><div><div class="section-kicker">SOURCE COVERAGE</div><h2>Connected knowledge sources</h2></div><span class="sample-label"><span class="status-dot"></span>Illustrative sample · no live access</span></div>
+            <div class="source-summary-grid" id="source-summary"></div>
+          </section>
+        </section>
+
+        <section class="view-panel" id="view-flow" data-title="System flow">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span>INTERACTIVE EXPLORER</div><h1>System flow</h1><p class="page-subtitle">Select a component to trace its documented dependencies and source evidence.</p></div><div class="heading-actions"><button class="button button-secondary" id="flow-reset">Reset map</button><button class="button button-primary" type="button" data-start-presentation><span>▷</span> Present</button></div></div>
+          <div class="card flow-card"><div class="map-legend"><span><i class="legend-dot salesforce"></i>Salesforce</span><span><i class="legend-dot portal"></i>Portal</span><span><i class="legend-dot external"></i>External service</span><span><i class="legend-line"></i>Evidence-backed connection</span><span class="map-hint">Click a node to inspect · Drag to pan is not enabled in this milestone</span></div><div class="diagram-wrap expanded"><svg id="flow-diagram" class="architecture-diagram" role="img" aria-label="Interactive architecture diagram"></svg></div></div>
+          <div id="flow-detail" class="card component-detail"></div>
+        </section>
+
+        <section class="view-panel" id="view-analyzers" data-title="Source analyzers">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span>IMPLEMENTATION KNOWLEDGE</div><h1>Source analyzers</h1><p class="page-subtitle">Browse the documented metadata, repository, and portal components. Sample entries are labeled and cite their evidence.</p></div></div>
+          <div class="analyzer-tabs" role="tablist" aria-label="Source type"><button class="analyzer-tab active" data-source-filter="all" role="tab" aria-selected="true">All sources <span>8</span></button><button class="analyzer-tab" data-source-filter="salesforce" role="tab" aria-selected="false">Salesforce metadata <span>4</span></button><button class="analyzer-tab" data-source-filter="azure" role="tab" aria-selected="false">Azure DevOps <span>3</span></button><button class="analyzer-tab" data-source-filter="portal" role="tab" aria-selected="false">Portal components <span>1</span></button></div>
+          <div class="analyzer-layout"><div id="component-list" class="component-list"></div><aside id="analyzer-detail" class="card analyzer-detail"></aside></div>
+        </section>
+
+        <section class="view-panel" id="view-integrations" data-title="APIs & integrations">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span>CONTRACTS & DATA MOVEMENT</div><h1>APIs & integrations</h1><p class="page-subtitle">Understand how services communicate. Integration behavior is grounded in cited, illustrative source evidence.</p></div></div>
+          <div class="integration-notice"><span>ⓘ</span><span><strong>Sample catalog.</strong> The contracts below are examples, not discovered live org endpoints. Connector setup is intentionally read-only.</span></div>
+          <div id="integration-list" class="integration-grid"></div>
+        </section>
+
+        <section class="view-panel" id="view-impact" data-title="Impact analysis">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span>CHANGE WITH CONFIDENCE</div><h1>Dependency & impact analysis</h1><p class="page-subtitle">Trace downstream consumers using only dependency links with supporting evidence.</p></div></div>
+          <div class="impact-layout"><section class="card impact-picker"><div class="card-heading"><div><div class="section-kicker">SELECT A COMPONENT</div><h2>Analyze change impact</h2></div></div><label class="field-label" for="impact-select">Component to change</label><select id="impact-select"></select><div class="impact-summary" id="impact-summary"></div></section><section class="card impact-results"><div class="card-heading"><div><div class="section-kicker">DOWNSTREAM DEPENDENCIES</div><h2 id="impact-title">Potentially affected components</h2></div><span class="evidence-badge">Evidence-backed</span></div><div id="impact-list"></div></section></div>
+        </section>
+
+        <section class="view-panel" id="view-transfer" data-title="Transfer mode">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span>SHARE CONTEXT, NOT JUST DIAGRAMS</div><h1>Knowledge transfer</h1><p class="page-subtitle">Guide a team through the architecture with a focused, evidence-linked presentation.</p></div><button class="button button-primary" data-start-presentation><span>▷</span> Start presentation</button></div>
+          <div class="transfer-layout"><section class="card transfer-preview"><div class="section-kicker">PRESENTATION PREVIEW</div><div class="slide-preview"><div class="slide-number">01 <span>/ 05</span></div><div class="slide-art"><div class="slide-orbit orbit-one"></div><div class="slide-orbit orbit-two"></div><span class="slide-core">S</span><i class="slide-node node-one">P</i><i class="slide-node node-two">A</i><i class="slide-node node-three">API</i></div><h2>Salesforce Commerce Platform</h2><p>A guided walkthrough of core components, integration paths, and evidence.</p><button class="button button-primary" data-start-presentation>▷ Begin walkthrough</button></div></section><section class="card slide-outline"><div class="card-heading"><div><div class="section-kicker">WALKTHROUGH</div><h2>What you’ll cover</h2></div><span class="duration-tag">~ 5 min</span></div><div id="slide-outline"></div><p class="evidence-footnote"><span class="tiny-check">✓</span>Every component and dependency in the walkthrough links to evidence.</p></section></div>
+        </section>
+        <footer class="page-footer"><span>Atlas Knowledge Hub <span>·</span> Milestone 1</span><span>Evidence first. Read-only by design.</span></footer>
+      </main>
+    </div>
+    <div id="presentation" class="presentation" hidden aria-modal="true" role="dialog" aria-label="Knowledge transfer presentation">
+      <div class="presentation-top"><span class="presentation-brand"><span class="brand-mark">A</span> ATLAS KNOWLEDGE HUB</span><span id="presentation-counter">01 / 05</span><button class="presentation-close" id="presentation-close" type="button" aria-label="Exit presentation">×</button></div>
+      <div class="presentation-content"><div id="presentation-kicker" class="eyebrow"></div><h1 id="presentation-title"></h1><p id="presentation-description"></p><div id="presentation-body" class="presentation-body"></div></div>
+      <div class="presentation-controls"><span class="presentation-evidence"><span class="tiny-check">✓</span> Claims are linked to source evidence</span><div><button id="presentation-prev" class="button button-secondary">← Previous</button><button id="presentation-next" class="button button-primary">Next →</button></div></div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
