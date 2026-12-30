@@ -1,5 +1,24 @@
 # Architecture
 
+## API KT modules (milestone 2)
+
+KT modules document real APIs without putting proprietary source in git.
+
+```text
+Salesforce org --(sf data query, metadata only)--> tools/extract-kt.mjs --> <module>.extract.json
+                                                          |                        |
+                          <module>.content.json ----------+--> evidence check      |
+                                    |                                              |
+                                    +------------------> src/kt.js (browser) <-----+
+```
+
+- **Extractor** (`tools/extract-kt.mjs`): reads only what the module lists: Apex source, stored coverage, dependencies, Apex class access, field definitions, and picklist checks. Authentication stays in the Salesforce CLI, so no credentials reach the app.
+- **Evidence** (`src/kt-evidence.js`): each reference names a class, line range, and text expected there, or a metadata result. Both the extractor and the browser run the same check, so drift is reported instead of hidden.
+- **Diagrams** (`src/kt-diagrams.js`): one renderer for flowcharts, class diagrams, and data models, and one for sequence diagrams. Both output SVG with no third-party library.
+- **Viewer** (`src/kt.js`): renders the tabs, evidence dialog, quiz, and presentation slides.
+
+The check proves that cited text exists where stated. It does not prove that the explanation is right, so a person who knows the API should review each module. The Salesforce dependency list also excludes callers outside the org.
+
 ## Milestone 1: evidence-first knowledge hub
 
 This milestone is a static, client-side application built with semantic HTML, CSS, and native JavaScript ES modules. It has no build step, package dependencies, backend, or live source connection. The included catalog is illustrative sample data and must not be treated as an analysis of a connected Salesforce org, Azure DevOps project, or portal repository.

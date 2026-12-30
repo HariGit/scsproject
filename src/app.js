@@ -1,10 +1,12 @@
 import { components, dependencies, getComponent, getEvidence, integrations, presentationSlides, recentKnowledge, sources } from "./data.js";
+import { initKt } from "./kt.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 let selectedComponentId = "storefront";
 let selectedAnalyzerId = "storefront";
 let currentSlide = 0;
+let activeDeck = presentationSlides;
 let toastTimer;
 
 function escapeHtml(value) {
@@ -176,19 +178,25 @@ function renderSlidesOutline() {
   $$("[data-slide-index]").forEach((button) => button.addEventListener("click", () => startPresentation(Number(button.dataset.slideIndex))));
 }
 
+function componentSlide(component) {
+  return `<div class="presentation-component"><span class="component-avatar ${component.source}">${escapeHtml(component.icon)}</span><span><strong>${escapeHtml(component.name)}</strong><small>${escapeHtml(component.responsibility)}</small></span><span class="tiny-check">✓ ${component.evidence.length} references</span></div><div class="presentation-citations">${component.evidence.map((evidence) => `<span class="presentation-citation"><strong>${escapeHtml(evidence.label)}</strong><code>${escapeHtml(evidence.path)} ${escapeHtml(evidence.lines)}</code></span>`).join("")}</div>`;
+}
+
 function updateSlide() {
-  const slide = presentationSlides[currentSlide];
-  $("#presentation-counter").textContent = `${String(currentSlide + 1).padStart(2, "0")} / ${String(presentationSlides.length).padStart(2, "0")}`;
+  const slide = activeDeck[currentSlide];
+  $("#presentation-counter").textContent = `${String(currentSlide + 1).padStart(2, "0")} / ${String(activeDeck.length).padStart(2, "0")}`;
   $("#presentation-kicker").textContent = slide.kicker;
   $("#presentation-title").textContent = slide.title;
   $("#presentation-description").textContent = slide.description;
-  const component = getComponent(slide.component);
-  $("#presentation-body").innerHTML = `<div class="presentation-component"><span class="component-avatar ${component.source}">${escapeHtml(component.icon)}</span><span><strong>${escapeHtml(component.name)}</strong><small>${escapeHtml(component.responsibility)}</small></span><span class="tiny-check">✓ ${component.evidence.length} references</span></div><div class="presentation-citations">${component.evidence.map((evidence) => `<span class="presentation-citation"><strong>${escapeHtml(evidence.label)}</strong><code>${escapeHtml(evidence.path)} ${escapeHtml(evidence.lines)}</code></span>`).join("")}</div>`;
+  $("#presentation-body").innerHTML = slide.render ? slide.render() : componentSlide(getComponent(slide.component));
+  $("#presentation").classList.toggle("wide", Boolean(slide.render));
+  $("#presentation").scrollTop = 0;
   $("#presentation-prev").disabled = currentSlide === 0;
-  $("#presentation-next").textContent = currentSlide === presentationSlides.length - 1 ? "Finish ✓" : "Next →";
+  $("#presentation-next").textContent = currentSlide === activeDeck.length - 1 ? "Finish ✓" : "Next →";
 }
 
-function startPresentation(index = 0) {
+function startPresentation(index = 0, deck = presentationSlides) {
+  activeDeck = deck;
   currentSlide = index;
   $("#presentation").hidden = false;
   document.body.classList.add("presenting");
@@ -207,8 +215,13 @@ function navigate(viewName) {
   $$(".view-panel").forEach((panel) => panel.classList.toggle("active", panel === view));
   $$(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.view === viewName));
   $("#breadcrumb-current").textContent = view.dataset.title;
+  refreshEnvironment();
   history.replaceState(null, "", `#${viewName}`);
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function refreshEnvironment() {
+  $("#env-label").textContent = $(".view-panel.active").dataset.env ?? "DEMO DATA";
 }
 
 function showToast(message) {
@@ -237,10 +250,11 @@ function setupEvents() {
   $("#impact-select").addEventListener("change", (event) => renderImpact(event.target.value));
   $("#presentation-close").addEventListener("click", stopPresentation);
   $("#presentation-prev").addEventListener("click", () => { if (currentSlide > 0) { currentSlide--; updateSlide(); } });
-  $("#presentation-next").addEventListener("click", () => { if (currentSlide < presentationSlides.length - 1) { currentSlide++; updateSlide(); } else stopPresentation(); });
+  $("#presentation-next").addEventListener("click", () => { if (currentSlide < activeDeck.length - 1) { currentSlide++; updateSlide(); } else stopPresentation(); });
   document.addEventListener("keydown", (event) => {
+    if ($("dialog[open]")) return;
     if (event.key === "Escape" && !$("#presentation").hidden) stopPresentation();
-    if (!$("#presentation").hidden && event.key === "ArrowRight" && currentSlide < presentationSlides.length - 1) { currentSlide++; updateSlide(); }
+    if (!$("#presentation").hidden && event.key === "ArrowRight" && currentSlide < activeDeck.length - 1) { currentSlide++; updateSlide(); }
     if (!$("#presentation").hidden && event.key === "ArrowLeft" && currentSlide > 0) { currentSlide--; updateSlide(); }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); $("#global-search").focus(); }
   });
@@ -289,6 +303,7 @@ function initialize() {
   renderImpact(selectedComponentId);
   renderSlidesOutline();
   setupEvents();
+  initKt({ startPresentation, showToast, refreshEnvironment });
   const requestedView = location.hash.replace("#", "");
   if (requestedView && $(`#view-${requestedView}`)) navigate(requestedView);
 }
